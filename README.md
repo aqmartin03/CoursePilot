@@ -35,7 +35,7 @@ This project gives me hands-on experience with relational databases, backend dev
 Run the automated API tests with:
 
 ```bash
-.venv/bin/python -m unittest -v test_api.py
+.venv/bin/python -m unittest -v test_api.py test_priority.py
 
 ## Technologies Used
 

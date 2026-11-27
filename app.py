@@ -38,7 +38,7 @@ def get_assignments(connection):
     """)
     return cursor.fetchall()
 
-def calculate_priority(due_date, importance, today=None):
+def calculate_priority(due_date, importance, estimated_hours, today=None):
     if today is None:
         today = datetime.today().date()
 
@@ -55,8 +55,9 @@ def calculate_priority(due_date, importance, today=None):
         urgency_score = 1
 
     importance_score = int(importance) * 2
+    effort_score = min(float(estimated_hours), 5)
 
-    return urgency_score + importance_score
+    return urgency_score + importance_score + effort_score
 
 @app.route("/api/assignments", methods=["GET", "POST"])
 def api_assignments():
@@ -265,7 +266,14 @@ def home():
 
     assignments = [
         assignment + (
-            calculate_priority(assignment[1], assignment[4]),
+            calculate_priority(
+                # due date
+                assignment[1],
+                # importance 
+                assignment[4],
+                # estimated hours
+                assignment[3]
+            ),
         )
         for assignment in assignments
     ]
