@@ -59,6 +59,21 @@ def calculate_priority(due_date, importance, estimated_hours, today=None):
 
     return urgency_score + importance_score + effort_score
 
+@app.route("/api/courses")
+def api_courses():
+    connection = sqlite3.connect("coursepilot.db")
+    courses = get_courses(connection)
+    connection.close()
+
+    return jsonify([
+        {
+            "course_id": course[0],
+            "course_code": course[1],
+            "semester": course[2]
+        }
+        for course in courses
+    ])
+
 @app.route("/api/assignments", methods=["GET", "POST"])
 def api_assignments():
     connection = sqlite3.connect("coursepilot.db")
@@ -127,20 +142,87 @@ def api_assignments():
         return jsonify({"message": "Assignment created."}), 201
     
     assignments = get_assignments(connection)
-    connection.close()
 
-    return jsonify([
-        {
+    assignments = [
+        assignment + (
+            calculate_priority(
+                assignment[1],
+                assignment[4],
+                assignment[3]
+            ),
+        )
+        for assignment in assignments
+    ]
+
+    assignments.sort(
+        key=lambda assignment: (
+            not assignment[5],
+            assignment[7]
+        ),
+        reverse=True
+    )
+
+    priority_rank = 0
+    assignment_data = []
+
+    for assignment in assignments:
+        if not assignment[5]:
+            priority_rank += 1
+            rank = priority_rank
+        else:
+            rank = None
+
+        assignment_data.append({
             "title": assignment[0],
             "due_date": assignment[1],
             "course_code": assignment[2],
             "estimated_hours": assignment[3],
             "importance": assignment[4],
             "completed": bool(assignment[5]),
-            "assignment_id": assignment[6]
-        }
-        for assignment in assignments
-    ])
+            "assignment_id": assignment[6],
+            "priority": assignment[7],
+            "priority_rank": rank
+        })
+
+    connection.close()
+
+    return jsonify(assignment_data)
+
+@app.route("/api/assignments/<int:assignment_id>/toggle", methods=["POST"])
+def toggle_assignment_api(assignment_id):
+    connection = sqlite3.connect("coursepilot.db")
+    cursor = connection.execute(
+        """
+        UPDATE assignments
+        SET completed = CASE completed
+            WHEN 0 THEN 1
+            ELSE 0
+        END
+        WHERE assignment_id = ?
+        """,
+        (assignment_id,)
+    )
+
+    if cursor.rowcount == 0:
+        connection.close()
+        return jsonify({
+            "error": "Assignment not found."
+        }), 404
+
+    connection.commit()
+
+    cursor = connection.execute(
+        "SELECT completed FROM assignments WHERE assignment_id = ?",
+        (assignment_id,)
+    )
+
+    completed = cursor.fetchone()[0]
+    connection.close()
+
+    return jsonify({
+        "assignment_id": assignment_id,
+        "completed": bool(completed)
+    })
 
 @app.route("/", methods=["GET", "POST"])
 def home():

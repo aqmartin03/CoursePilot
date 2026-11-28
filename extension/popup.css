@@ -1,0 +1,26 @@
+body {
+    width: 320px;
+    padding: 16px;
+    font-family: Arial, sans-serif;
+}
+h1 {
+    font-size: 20px;
+    margin-top: 0;
+}
+#status {
+    color: #555;
+}
+ul {
+    padding-left: 20px;
+}
+li {
+    margin-bottom: 10px;
+}
+.completed {
+    color: green;
+    font-weight: bold;
+}
+.incomplete {
+    color: red;
+    font-weight: bold;
+}
