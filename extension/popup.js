@@ -49,6 +49,8 @@ function loadAssignments() {
                     `${assignment.title} | ` +
                     `${assignment.course_code} | ` +
                     `Due: ${assignment.due_date} | ` +
+                    `Estimated hours: ${assignment.estimated_hours} | ` +
+                    `Importance: ${assignment.importance} | ` +
                     `${priorityText}`;
                 
                 const statusIndicator = document.createElement("span");
@@ -150,6 +152,7 @@ assignmentForm.addEventListener("submit", function (event) {
     })
     .then(() => {
         status.textContent = "Assignment created!";
+        assignmentForm.reset();
         loadAssignments();
     })
     .catch(error => {
