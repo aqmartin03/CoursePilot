@@ -79,5 +79,33 @@ class AssignmentApiTests(unittest.TestCase):
             "Due date must be a valid date."
         )
 
+    def test_courses_endpoint_returns_courses(self):
+        response = self.client.get("/api/courses")
+        self.assertEqual(response.status_code, 200)
+        courses = response.get_json()
+        self.assertIsInstance(courses, list)
+        self.assertGreater(len(courses), 0)
+        self.assertIn("course_id", courses[0])
+        self.assertIn("course_code", courses[0])
+
+    def test_toggle_assignment_changes_completion(self):
+        assignments_response = self.client.get("/api/assignments")
+        assignments = assignments_response.get_json()
+
+        assignment_id = assignments[0]["assignment_id"]
+        original_status = assignments[0]["completed"]
+
+        response = self.client.post(
+            f"/api/assignments/{assignment_id}/toggle"
+        )
+
+        self.assertEqual(response.status_code, 200)
+
+        updated_status = response.get_json()["completed"]
+        self.assertNotEqual(updated_status, original_status)
+        self.client.post(
+            f"/api/assignments/{assignment_id}/toggle"
+        )
+
 if __name__ == "__main__":
     unittest.main()
