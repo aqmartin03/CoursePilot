@@ -172,10 +172,21 @@ def api_assignments():
         else:
             rank = None
 
+        cursor = connection.execute(
+            """
+            SELECT course_id
+            FROM assignments
+            WHERE assignment_id = ?
+            """,
+            (assignment[6],)
+        )
+        course_id = cursor.fetchone()[0]
+
         assignment_data.append({
             "title": assignment[0],
             "due_date": assignment[1],
             "course_code": assignment[2],
+            "course_id": course_id,
             "estimated_hours": assignment[3],
             "importance": assignment[4],
             "completed": bool(assignment[5]),
@@ -223,6 +234,91 @@ def toggle_assignment_api(assignment_id):
         "assignment_id": assignment_id,
         "completed": bool(completed)
     })
+
+@app.route("/api/assignments/<int:assignment_id>", methods=["PATCH"])
+def update_assignment_api(assignment_id):
+    connection = sqlite3.connect("coursepilot.db")
+    data = request.get_json(silent=True) or {}
+
+    title = data.get("title", "").strip()
+    due_date = data.get("due_date", "").strip()
+    estimated_hours = data.get("estimated_hours")
+    importance = data.get("importance")
+    course_id = data.get("course_id")
+
+    if not title or not due_date:
+        connection.close()
+        return jsonify({
+            "error": "Title and due date are required."
+        }), 400
+
+    try:
+        datetime.strptime(due_date, "%Y-%m-%d")
+        estimated_hours = float(estimated_hours)
+        importance = int(importance)
+        course_id = int(course_id)
+
+        if estimated_hours <= 0:
+            connection.close()
+            return jsonify({
+                "error": "Estimated hours must be greater than zero."
+            }), 400
+
+        if importance < 1 or importance > 5:
+            connection.close()
+            return jsonify({
+                "error": "Assignment values are invalid."
+            }), 400
+
+        course_cursor = connection.execute(
+            "SELECT course_id FROM courses WHERE course_id = ?",
+            (course_id,)
+        )
+
+        if course_cursor.fetchone() is None:
+            connection.close()
+            return jsonify({
+                "error": "The selected course does not exist."
+            }), 400
+
+        cursor = connection.execute(
+            """
+            UPDATE assignments
+            SET course_id = ?,
+                title = ?,
+                due_date = ?,
+                estimated_hours = ?,
+                importance = ?
+            WHERE assignment_id = ?
+            """,
+            (
+                course_id,
+                title,
+                due_date,
+                estimated_hours,
+                importance,
+                assignment_id
+            )
+        )
+        if cursor.rowcount == 0:
+            connection.close()
+            return jsonify({
+                "error": "Assignment not found."
+            }), 400
+
+        connection.commit()
+        connection.close()
+
+        return jsonify({
+            "message": "Assignment updated.",
+            "assignment_id": assignment_id
+        })
+
+    except (TypeError, ValueError):
+        connection.close()
+        return jsonify({
+            "error": "Assignment values are invalid."
+        }), 400
 
 @app.route("/", methods=["GET", "POST"])
 def home():

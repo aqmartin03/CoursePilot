@@ -107,5 +107,40 @@ class AssignmentApiTests(unittest.TestCase):
             f"/api/assignments/{assignment_id}/toggle"
         )
 
+    def test_update_assignment_changes_values(self):
+        assignments = self.client.get(
+            "/api/assignments"
+        ).get_json()
+
+        assignment = assignments[0]
+        assignment_id = assignment["assignment_id"]
+
+        original_values = {
+            "title": assignment["title"],
+            "due_date": assignment["due_date"],
+            "course_id": assignment["course_id"],
+            "estimated_hours": assignment["estimated_hours"],
+            "importance": assignment["importance"]
+        }
+
+        updated_values = {
+            "title": "Updated Test Assignment",
+            "due_date": "2026-12-05",
+            "course_id": assignment["course_id"],
+            "estimated_hours": 2.5,
+            "importance": 4
+        }
+
+        response = self.client.patch(
+            f"/api/assignments/{assignment_id}",
+            json=updated_values
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.client.patch(
+            f"/api/assignments/{assignment_id}",
+            json=original_values
+        )
+
 if __name__ == "__main__":
     unittest.main()

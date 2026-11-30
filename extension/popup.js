@@ -90,6 +90,22 @@ function loadAssignments() {
                 });
 
                 item.appendChild(toggleButton);
+                const editButton = document.createElement("button");
+                editButton.textContent = "Edit";
+
+                editButton.addEventListener("click", function () {
+                    document.querySelector("#assignment-title").value = assignment.title;
+                    document.querySelector("#assignment-due-date").value = assignment.due_date;
+                    document.querySelector("#course-id").value = assignment.course_id;
+                    document.querySelector("#estimated-hours").value = assignment.estimated_hours;
+                    document.querySelector("#importance").value = assignment.importance;
+
+                    const assignmentForm = document.querySelector("#assignment-form");
+                    assignmentForm.dataset.editingId = assignment.assignment_id;
+                    assignmentForm.querySelector("button").textContent = "Save Changes";
+                });
+                item.appendChild(editButton);
+
                 assignmentList.appendChild(item);
             });
             applyFilter();
@@ -137,8 +153,15 @@ assignmentForm.addEventListener("submit", function (event) {
         importance: Number(document.querySelector("#importance").value)
     };
 
-    fetch("http://127.0.0.1:5000/api/assignments", {
-        method: "POST",
+    const editingId = assignmentForm.dataset.editingId;
+    const url = editingId
+        ? `http://127.0.0.1:5000/api/assignments/${editingId}`
+        : "http://127.0.0.1:5000/api/assignments";
+
+    const method = editingId ? "PATCH" : "POST";
+
+    fetch(url, {
+        method: method,
         headers: {
             "Content-Type": "application/json"
         },
@@ -146,13 +169,15 @@ assignmentForm.addEventListener("submit", function (event) {
     })
     .then(response => {
         if (!response.ok) {
-            throw new Error("Could not create assignment.");
+            throw new Error("Could not save assignment.");
         }
         return response.json();
     })
     .then(() => {
-        status.textContent = "Assignment created!";
         assignmentForm.reset();
+        delete assignmentForm.dataset.editingId;
+
+        assignmentForm.querySelector("button").textContent = "Add Assignment";
         loadAssignments();
     })
     .catch(error => {
