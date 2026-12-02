@@ -107,9 +107,17 @@ Open `http://127.0.0.1:5000` in your browser.
 
 ## Project Status
 
-**In Development — Sprint 1**
+**In Development**
 
-Current focus: Building the Flask application, SQLite database, and course management functionality.
+## Mock Canvas Synchronization
+
+CoursePilot currently includes a fictional Canvas-style data source for development and testing.
+
+To test the sync:
+
+1. Start Flask:
+    ```bash
+    python -m flask --app app run --debug
 
 ## Author
 
