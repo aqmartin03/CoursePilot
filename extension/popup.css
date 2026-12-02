@@ -60,3 +60,13 @@ select {
 form button {
     margin-top: 6px;
 }
+#error-message {
+    display: none;
+    margin: 8px 0;
+    padding: 8px;
+    border: 1px solid #C62828;
+    border-radius: 4px;
+    background-color: #FFEBEE;
+    color: #B71C1c;
+    font-weight: bold;
+}

@@ -1,0 +1,39 @@
+{
+    "courses": [
+        {
+            "canvas_course_id": 101,
+            "course_code": "CSE 199R",
+            "course_name": "Discovery Project",
+            "assignments": [
+                {
+                    "canvas_assignment_id": 1001,
+                    "title": "Sprint Reflection",
+                    "due_date": "2026-12-05",
+                    "estimated_hours": 2,
+                    "importance": 3
+                },
+                {
+                    "canvas_assignment_id": 1002,
+                    "title": "Project Presentation",
+                    "due_date": "2026-12-12",
+                    "estimated_hours": 4,
+                    "importance": 5
+                }
+            ]
+        },
+        {
+            "canvas_course_id": 102,
+            "course_code": "CSE 210",
+            "course_name": "Prgramming With Classes",
+            "assignments": [
+                {
+                    "canvas_assignment_id": 2001,
+                    "title": "Class Design Exercise",
+                    "due_date": "2026-12-08",
+                    "estimated_hours": 3,
+                    "importance": 3
+                }
+            ]
+        }
+    ]
+}

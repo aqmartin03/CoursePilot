@@ -10,7 +10,19 @@
 <body>
     <h1>CoursePilot</h1>
 
-    <p id="status">Loading assignmnets...</p>
+    <p id="status">Loading assignments...</p>
+    <p id="error-message" role="alert"></p>
+
+    <label for="semester-id">Import into semester:</label>
+
+    <select id="semester-id" required>
+        <option value="">Loading semesters...</option>
+    </select>
+
+    <button id="sync-button" type="button">
+        Sync Sample Canvas
+    </button>
+    <p id="sync-status"></p>
 
     <div id="assignment-filters">
         <button type="button" data-filter="all">all</button>

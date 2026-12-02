@@ -2,6 +2,7 @@
 from flask import Flask, render_template, request, jsonify
 import sqlite3
 from datetime import datetime
+import json
 
 app = Flask(__name__)
 
@@ -72,6 +73,20 @@ def api_courses():
             "semester": course[2]
         }
         for course in courses
+    ])
+
+@app.route("/api/semesters")
+def api_semesters():
+    connection = sqlite3.connect("coursepilot.db")
+    semesters = get_semesters(connection)
+    connection.close()
+
+    return jsonify([
+        {
+            "semester_id": semester[0],
+            "name": semester[1]
+        }
+        for semester in semesters
     ])
 
 @app.route("/api/assignments", methods=["GET", "POST"])
@@ -319,6 +334,113 @@ def update_assignment_api(assignment_id):
         return jsonify({
             "error": "Assignment values are invalid."
         }), 400
+
+@app.route("/api/canvas/sample")
+def canvas_sample():
+    with open("data/canvas_sample.json", "r") as file:
+        canvas_data = json.load(file)
+
+    return jsonify(canvas_data)
+
+@app.route("/api/canvas/import-sample/<int:semester_id>", methods=["POST"])
+def import_canvas_sample(semester_id):
+    with open("data/canvas_sample.json", "r") as file:
+        canvas_data = json.load(file)
+
+    connection = sqlite3.connect("coursepilot.db")
+
+    semester = connection.execute(
+        "SELECT semester_id FROM semesters WHERE semester_id = ?",
+        (semester_id,)
+    ).fetchone()
+
+    if semester is None:
+        connection.close()
+        return jsonify({
+            "error": "Semester not found."
+        }), 404
+
+    imported_courses = 0
+    imported_assignments = 0
+
+    for canvas_course in canvas_data["courses"]:
+        existing_course = connection.execute(
+            """
+            SELECT course_id
+            FROM courses
+            WHERE canvas_course_id = ?
+            """,
+            (canvas_course["canvas_course_id"],)
+        ).fetchone()
+
+        if existing_course:
+            course_id = existing_course[0]
+        else:
+            cursor = connection.execute(
+                """
+                INSERT INTO courses
+                    (
+                        semester_id,
+                        course_code,
+                        course_name,
+                        canvas_course_id
+                    )
+                VALUES (?, ?, ?, ?)
+                """,
+                (
+                    semester_id,
+                    canvas_course["course_code"],
+                    canvas_course["course_name"],
+                    canvas_course["canvas_course_id"]
+                )
+            )
+
+            course_id = cursor.lastrowid
+            imported_courses += 1
+
+        for canvas_assignment in canvas_course["assignments"]:
+            existing_assignment = connection.execute(
+                """
+                SELECT assignment_id
+                FROM assignments
+                WHERE canvas_assignment_id = ?
+                """,
+                (canvas_assignment["canvas_assignment_id"],)
+            ).fetchone()
+
+            if existing_assignment is None:
+                connection.execute(
+                    """
+                    INSERT INTO assignments
+                        (
+                            course_id,
+                            title,
+                            due_date,
+                            estimated_hours,
+                            importance,
+                            canvas_assignment_id
+                        )
+                    VALUES (?, ?, ?, ?, ?, ?)
+                    """,
+                    (
+                        course_id,
+                        canvas_assignment["title"],
+                        canvas_assignment["due_date"],
+                        canvas_assignment["estimated_hours"],
+                        canvas_assignment["importance"],
+                        canvas_assignment["canvas_assignment_id"]
+                    )
+                )
+                imported_assignments += 1
+
+    connection.commit()
+    connection.close()
+
+    return jsonify({
+        "message": "Sample Canvas data imported.",
+        "courses_imported": imported_courses,
+        "assignments_imported": imported_assignments
+    })
 
 @app.route("/", methods=["GET", "POST"])
 def home():

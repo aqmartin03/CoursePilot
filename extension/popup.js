@@ -1,4 +1,17 @@
 const status = document.querySelector("#status");
+const syncStatus = document.querySelector("#sync-status");
+const errorMessage = document.querySelector("#error-message");
+// showError displays the error message for the user to see
+function showError(message) {
+    errorMessage.textContent = message;
+    errorMessage.style.display = "block";
+}
+// clearError removes the old errors that were found
+function clearError() {
+    errorMessage.textContent = "";
+    errorMessage.style.display = "none";
+}
+
 const assignmentList = document.querySelector("#assignment-list");
 let selectedFilter = "all";
 
@@ -24,6 +37,7 @@ function applyFilter() {
 }
 
 function loadAssignments() {
+    clearError();
     assignmentList.innerHTML = "";
 
     fetch("http://127.0.0.1:5000/api/assignments")
@@ -85,7 +99,7 @@ function loadAssignments() {
                         loadAssignments();
                     })
                     .catch(error => {
-                        status.textContent = error.message;
+                        showError(error.message);
                     });
                 });
 
@@ -111,10 +125,76 @@ function loadAssignments() {
             applyFilter();
         })
         .catch(error => {
-            status.textContent = error.message;
+            showError(error.message);
         });
 }
 loadAssignments();
+
+const syncButton = document.querySelector("#sync-button");
+
+syncButton.addEventListener("click", function () {
+    clearError();
+    syncButton.disabled = true;
+    syncButton.textContent = "Syncing...";
+
+    const semesterId = semesterSelect.value;
+
+    if (!semesterId) {
+        showError("Please select a semester.");
+        return;
+    }
+
+    fetch(`http://127.0.0.1:5000/api/canvas/import-sample/${semesterId}`,
+        {
+            method: "POST"
+        }
+    )
+    .then(response => {
+        if (!response.ok) {
+            throw new Error("Could not sync sample Canvas data.");
+        }
+        return response.json();
+    })
+    .then(data => {
+        const semesterName = semesterSelect.options[semesterSelect.selectedIndex].text;
+        syncStatus.textContent =
+            `${data.courses_imported} courses and ` +
+            `${data.assignments_imported} assignments imported into ` +
+            `${semesterName}.`;
+
+        loadAssignments();
+    })
+    .catch(error => {
+        showError(error.message);
+    })
+    .finally(() => {
+        syncButton.disabled = false;
+        syncButton.textContent = "Sync Sample Canvas";
+    });
+})
+
+const semesterSelect = document.querySelector("#semester-id");
+
+fetch("http://127.0.0.1:5000/api/semesters")
+    .then(response => {
+        if (!response.ok) {
+            throw new Error("Could not load semesters.");
+        }
+        return response.json();
+    })
+    .then(semesters => {
+        semesterSelect.innerHTML = "";
+
+        semesters.forEach(semester => {
+            const option = document.createElement("option");
+            option.value = semester.semester_id;
+            option.textContent = semester.name;
+            semesterSelect.appendChild(option);
+        });
+    })
+    .catch(error => {
+        showError(error.message);
+    });
 
 const courseSelect = document.querySelector("#course-id");
 
@@ -137,12 +217,13 @@ fetch("http://127.0.0.1:5000/api/courses")
         });
     })
     .catch(error => {
-        status.textContent = error.message;
+        showError(error.message);
     });
 
 const assignmentForm = document.querySelector("#assignment-form");
 
 assignmentForm.addEventListener("submit", function (event) {
+    clearError();
     event.preventDefault();
 
     const assignment = {
@@ -181,6 +262,6 @@ assignmentForm.addEventListener("submit", function (event) {
         loadAssignments();
     })
     .catch(error => {
-        status.textContent = error.message;
+        showError(error.message);
     });
 });
